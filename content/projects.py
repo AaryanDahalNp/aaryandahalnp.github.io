@@ -4,6 +4,7 @@ in templates/projects/ (see README, "Adding a new project")."""
 PROJECTS = [
     {
         "slug": "activity-recognition",
+        "theme": "har",  # picks the colour set in static/css/style.css
         "template": "projects/activity_recognition.html",
         "weight": "lead",  # "lead" projects get a larger heading on the homepage
         "title": "Human activity recognition on people and phones the model hasn't seen",
@@ -32,6 +33,7 @@ PROJECTS = [
     },
     {
         "slug": "redis-lite",
+        "theme": "redis",  # picks the colour set in static/css/style.css
         "template": "projects/redis_lite.html",
         "weight": "lead",
         "title": "redis-lite, a Redis-compatible in-memory database in C++20",
@@ -59,6 +61,7 @@ PROJECTS = [
     },
     {
         "slug": "syllabus-planner",
+        "theme": "syllabus",  # picks the colour set in static/css/style.css
         "template": "projects/syllabus_planner.html",
         "weight": "regular",
         "title": "Syllabus Planner, a local app for checking syllabus dates before they reach your calendar",
@@ -86,6 +89,7 @@ PROJECTS = [
     },
     {
         "slug": "agricultural-credit-scoring",
+        "theme": "credit",  # picks the colour set in static/css/style.css
         "template": "projects/agricultural_credit.html",
         "weight": "regular",
         "title": "Agricultural credit scoring prototype",
@@ -115,6 +119,7 @@ PROJECTS = [
 WRITING = [
     {
         "slug": "why-not-talk-tomorrow",
+        "theme": "essay",
         "template": "writing/why_not_talk_tomorrow.html",
         "title": "Why Not Talk Tomorrow?",
         "category": "Research essay",

@@ -23,6 +23,17 @@ def load_json(relative_path):
     return json.loads((ROOT / "content" / relative_path).read_text(encoding="utf-8"))
 
 
+def asset_version():
+    """Short hash of the CSS and JS, appended to their URLs so a browser never keeps an old stylesheet."""
+    import hashlib
+    h = hashlib.md5()
+    for name in ("css/style.css", "js/site.js"):
+        path = ROOT / "static" / name
+        if path.exists():
+            h.update(path.read_bytes())
+    return h.hexdigest()[:8]
+
+
 def create_app():
     app = Flask(__name__)
     app.url_map.strict_slashes = True  # /projects/redis-lite/ is the one real URL
@@ -35,6 +46,7 @@ def create_app():
             "writing": WRITING,
             "certificate": CERTIFICATE,
             "site_url": SITE_URL,
+            "asset_v": asset_version(),
             "charts": charts,
             "load_json": load_json,
             "snippet": lambda name: (ROOT / "content" / "snippets" / name).read_text(encoding="utf-8"),
@@ -68,6 +80,7 @@ def create_app():
             page_description=item["description"],
             page_path=f"/projects/{slug}/",
             current="work",
+            theme=item["theme"],
         )
 
     @app.route("/writing/<slug>/")
@@ -81,6 +94,7 @@ def create_app():
             page_description=item["description"],
             page_path=f"/writing/{slug}/",
             current="writing",
+            theme=item["theme"],
             reading_page=True,
         )
 

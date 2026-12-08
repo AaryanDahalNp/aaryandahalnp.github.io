@@ -2,9 +2,10 @@
 {% from "components/figure.html" import figure %}
 {# Shared top of every project page: title, one-line summary and a few plain facts. #}
 {% block content %}
-<div class="wrap">
-  <header class="project-head">
+<header class="project-hero">
+  <div class="wrap project-hero__inner">
     <p class="crumb"><a href="/#work">&larr; All projects</a></p>
+    <p class="project-hero__no" aria-hidden="true">0{{ projects.index(project) + 1 }}</p>
     <h1>{% block title_text %}{{ project.title }}{% endblock %}</h1>
     <p class="dek">{% block dek %}{% endblock %}</p>
     <dl class="facts">
@@ -13,14 +14,16 @@
       {% block extra_facts %}{% endblock %}
       {% if project.repo %}<dt>Code</dt><dd><a href="{{ project.repo }}">{{ project.repo | replace("https://", "") }}</a></dd>{% endif %}
     </dl>
-  </header>
+  </div>
+</header>
+<div class="wrap">
   <div class="project-body">
     {% block body %}{% endblock %}
-    <nav class="link-row" aria-label="More work">
+    <nav class="link-row link-row--cards" aria-label="More work">
       {% set i = projects.index(project) %}
-      {% if i > 0 %}<a href="/projects/{{ projects[i-1].slug }}/">&larr; {{ projects[i-1].short_title }}</a>{% endif %}
-      {% if i < projects|length - 1 %}<a href="/projects/{{ projects[i+1].slug }}/">{{ projects[i+1].short_title }} &rarr;</a>{% else %}<a href="/#notebook">My Kaggle notebook &rarr;</a>{% endif %}
-      <a href="/writing/{{ writing[0].slug }}/">Writing: {{ writing[0].title }} &rarr;</a>
+      {% if i > 0 %}<a class="next" href="/projects/{{ projects[i-1].slug }}/"><small>Previous project</small>&larr; {{ projects[i-1].short_title }}</a>{% endif %}
+      {% if i < projects|length - 1 %}<a class="next" href="/projects/{{ projects[i+1].slug }}/"><small>Next project</small>{{ projects[i+1].short_title }} &rarr;</a>{% else %}<a class="next" href="/#notebook"><small>Next</small>My Kaggle notebook &rarr;</a>{% endif %}
+      <a class="next next--writing" href="/writing/{{ writing[0].slug }}/"><small>Switch to writing</small>{{ writing[0].title }} &rarr;</a>
     </nav>
   </div>
 </div>

@@ -3,12 +3,37 @@
 
 {% macro chips(tech) %}<ul class="chips" aria-label="Built with">{% for t in tech.split(", ") %}<li>{{ t }}</li>{% endfor %}</ul>{% endmacro %}
 
+{# One project card. The coloured theme comes from p.theme (see the data-theme rules in the CSS).
+   The block between {% call %} and {% endcall %} is the picture, chart or screenshot on the other side. #}
+{% macro card(p, n, cta, flip=false) %}
+<article class="work reveal{% if flip %} work--flip{% endif %}" data-theme="{{ p.theme }}">
+  <div class="work__text">
+    <p class="work__no" aria-hidden="true">{{ n }}</p>
+    <h3><a class="stretch" href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
+    <p class="work__meta">{{ p.dates }}</p>
+    {{ chips(p.tech) }}
+    <p>{{ p.problem }}</p>
+    <p>{{ p.contribution }}</p>
+    <p>{{ p.highlight }}</p>
+    {% if p.status %}<p class="work__status">{{ p.status }}</p>{% endif %}
+    <p class="work__links">
+      <a class="cta" href="/projects/{{ p.slug }}/">{{ cta }} <span aria-hidden="true">&rarr;</span></a>
+      {% if p.repo %}<a href="{{ p.repo }}">Repository</a>{% endif %}
+    </p>
+  </div>
+  <div class="work__visual">{{ caller() }}</div>
+</article>
+{% endmacro %}
+
 {% block content %}
+{# ---------- Hero ---------- #}
+{% set har = load_json("data/har_per_person.json") %}
+{% set vals = har.people.items() | sort(attribute=1) | list %}
 <section class="hero" aria-labelledby="top">
   <div class="wrap hero__grid">
     <div class="hero__main">
       <p class="kicker">Computer science · Howard University</p>
-      <h1 id="top">Aaryan Dahal</h1>
+      <h1 id="top">Aaryan <span>Dahal</span></h1>
       {% for line in profile.intro %}<p class="intro__text">{{ line }}</p>{% endfor %}
       <p class="hero__actions">
         <a class="btn btn--solid" href="#work">See the four projects <span aria-hidden="true">&darr;</span></a>
@@ -21,58 +46,63 @@
         <li><a href="mailto:{{ profile.email }}">Email</a></li>
       </ul>
     </div>
-    <aside class="hero__aside" aria-label="At a glance">
-      <dl class="glance">
-        <dt>Studying</dt><dd>Computer science, first year</dd>
-        <dt>Based in</dt><dd>Washington, D.C.</dd>
-        <dt>From</dt><dd>Bhaktapur, Nepal</dd>
-        <dt>Working on</dt><dd>Machine learning and systems programming</dd>
-        <dt>Latest</dt><dd><a href="/writing/{{ writing[0].slug }}/">A research essay on friendships that go quiet</a></dd>
-      </dl>
-    </aside>
+
+    {# The hero picture is real data: each dot is one of the 30 people the activity-recognition model was tested on. #}
+    <figure class="plot-card">
+      <figcaption class="plot-card__head">
+        <span>30 people the model had never seen</span>
+        <a href="/projects/{{ projects[0].slug }}/">From the study &rarr;</a>
+      </figcaption>
+      <svg class="hero-plot" viewBox="0 0 480 300" role="img" aria-labelledby="hp-t hp-d">
+        <title id="hp-t">Macro-F1 for each of 30 held-out participants</title>
+        <desc id="hp-d">Thirty dots, one per participant, sorted from lowest to highest macro-F1. Most are between 0.85 and 1.0, five are at 1.0, and participant 14 is lowest at 0.65. The mean is 0.926.</desc>
+        {% for t in [0.5, 0.6, 0.7, 0.8, 0.9, 1.0] %}
+        <line class="g" x1="34" x2="466" y1="{{ '%.1f' | format(16 + (1 - t) * 508) }}" y2="{{ '%.1f' | format(16 + (1 - t) * 508) }}"/>
+        <text class="t" x="28" y="{{ '%.1f' | format(20 + (1 - t) * 508) }}" text-anchor="end">{{ '%.1f' | format(t) }}</text>
+        {% endfor %}
+        <line class="m" x1="34" x2="466" y1="{{ '%.1f' | format(16 + (1 - har.mean) * 508) }}" y2="{{ '%.1f' | format(16 + (1 - har.mean) * 508) }}"/>
+        <text class="ml" x="466" y="{{ '%.1f' | format(10 + (1 - har.mean) * 508) }}" text-anchor="end">mean 0.926</text>
+        {% for person, v in vals %}
+        {% set cx = 34 + 432 * (loop.index0 + 0.5) / 30 %}{% set cy = 16 + (1 - v) * 508 %}
+        <g class="d" style="--i:{{ loop.index0 }}">
+          <line class="s" x1="{{ '%.1f' | format(cx) }}" x2="{{ '%.1f' | format(cx) }}" y1="270" y2="{{ '%.1f' | format(cy) }}"/>
+          <circle class="c{% if loop.first %} worst{% endif %}" data-person="{{ person }}" data-score="{{ '%.2f' | format(v) }}" cx="{{ '%.1f' | format(cx) }}" cy="{{ '%.1f' | format(cy) }}" r="6.5"/>
+        </g>
+        {% endfor %}
+        <text class="t" x="250" y="294" text-anchor="middle">sorted from lowest to highest score</text>
+      </svg>
+      <p class="plot-readout" id="plot-readout" aria-hidden="true" data-default="Hover or tap a dot. The lowest is person 14, at 0.65.">Hover or tap a dot. The lowest is person 14, at 0.65.</p>
+      <p class="plot-note">Macro-F1, leave-one-subject-out, averaged over three seeds. Real results from my study.</p>
+    </figure>
   </div>
 </section>
 
+<section class="strip" aria-label="At a glance">
+  <ul class="wrap strip__list">
+    <li><span>Studying</span>Computer science, first year</li>
+    <li><span>Based in</span>Washington, D.C.</li>
+    <li><span>From</span>Bhaktapur, Nepal</li>
+    <li><span>Interested in</span>Machine learning and systems</li>
+  </ul>
+</section>
+
+{# ---------- Projects ---------- #}
 <div class="wrap">
   <section id="work" class="work-list" aria-labelledby="work-heading">
-    <header class="section-head">
+    <header class="section-head reveal">
       <p class="kicker">Projects</p>
       <h2 id="work-heading" class="section-title">Four things I built, with the measurements</h2>
     </header>
 
-    {# 1. Activity recognition: text beside the per-person chart #}
-    {% set p = projects[0] %}
-    <article class="work work--lead">
-      <div class="work__text">
-        <p class="work__no" aria-hidden="true">01</p>
-        <h3><a href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
-        <p class="work__meta">{{ p.dates }}</p>
-        {{ chips(p.tech) }}
-        <p>{{ p.problem }}</p>
-        <p>{{ p.contribution }}</p>
-        <p>{{ p.highlight }}</p>
-        <p class="work__links"><a href="/projects/{{ p.slug }}/">Read the investigation</a> <a href="{{ p.repo }}">Repository</a></p>
-      </div>
+    {% call card(projects[0], "01", "Read the investigation") %}
       {% call figure("Each participant's macro-F1 when held out of training. Mean 0.926. Source: results of the repository's leave-one-subject-out runs, averaged over three seeds.") %}
-        {{ charts.person_scores("home-har", load_json("data/har_per_person.json"),
+        {{ charts.person_scores("home-har", har,
             "Macro-F1 for each of 30 held-out participants",
             "Thirty dots, one per participant, sorted from lowest to highest macro-F1. Most are between 0.85 and 1.0, five are at 1.0, and participant 14 is lowest at 0.65. The mean is 0.926.") }}
       {% endcall %}
-    </article>
+    {% endcall %}
 
-    {# 2. Redis-lite: text beside the latency comparison #}
-    {% set p = projects[1] %}
-    <article class="work work--lead">
-      <div class="work__text">
-        <p class="work__no" aria-hidden="true">02</p>
-        <h3><a href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
-        <p class="work__meta">{{ p.dates }}</p>
-        {{ chips(p.tech) }}
-        <p>{{ p.problem }}</p>
-        <p>{{ p.contribution }}</p>
-        <p>{{ p.highlight }}</p>
-        <p class="work__links"><a href="/projects/{{ p.slug }}/">Read the write-up</a> <a href="{{ p.repo }}">Repository</a></p>
-      </div>
+    {% call card(projects[1], "02", "Read the write-up", flip=true) %}
       {% call figure("Time the server is blocked while saving one million 100-byte values, Apple M5, measured by the project's benchmark script. This is a comparison of redis-lite with itself, not with Redis.") %}
         {{ charts.bars("home-redis", [
               {"label": "SAVE, in the main process", "value": 286, "series": "c"},
@@ -80,65 +110,41 @@
             "Server stall while saving one million keys",
             "Two bars. A synchronous SAVE blocks the server for 286 milliseconds. A background save in a forked child blocks it for 6 milliseconds.") }}
       {% endcall %}
-    </article>
+    {% endcall %}
 
-    {# 3. Syllabus planner: text beside a real screenshot #}
-    {% set p = projects[2] %}
-    <article class="work">
-      <div class="work__text">
-        <p class="work__no" aria-hidden="true">03</p>
-        <h3><a href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
-        <p class="work__meta">{{ p.dates }}</p>
-        {{ chips(p.tech) }}
-        <p>{{ p.problem }}</p>
-        <p>{{ p.contribution }}</p>
-        <p>{{ p.highlight }}</p>
-        <p class="work__status">{{ p.status }}</p>
-        <p class="work__links"><a href="/projects/{{ p.slug }}/">Read the walkthrough</a> <a href="{{ p.repo }}">Repository</a></p>
-      </div>
+    {% call card(projects[2], "03", "Read the walkthrough") %}
       <figure class="figure figure--shot">
         <img src="/static/images/syllabus-planner-event-drafts.webp" width="1500" height="904" loading="lazy" decoding="async"
              alt="The event review screen of Syllabus Planner showing three approved drafts from a synthetic demo course: Assignment 1 on October 23, a midterm exam on October 26, and a No class cancellation signal on November 26, each with the syllabus wording and a source excerpt.">
         <figcaption>The review screen, running locally on synthetic demo data. Each draft shows the wording and excerpt it came from.</figcaption>
       </figure>
-    </article>
+    {% endcall %}
 
-    {# 4. Agricultural credit scoring: text beside the certificate #}
-    {% set p = projects[3] %}
-    <article class="work">
-      <div class="work__text">
-        <p class="work__no" aria-hidden="true">04</p>
-        <h3><a href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
-        <p class="work__meta">{{ p.dates }}</p>
-        {{ chips(p.tech) }}
-        <p>{{ p.problem }}</p>
-        <p>{{ p.contribution }}</p>
-        <p>{{ p.highlight }}</p>
-        <p class="work__links"><a href="/projects/{{ p.slug }}/">Read about the prototype and its limits</a></p>
-      </div>
+    {% call card(projects[3], "04", "Read about the prototype and its limits", flip=true) %}
       <figure class="figure figure--shot">
         <img src="{{ certificate.image }}" width="{{ certificate.width }}" height="{{ certificate.height }}" loading="lazy" decoding="async" alt="{{ certificate.alt }}">
         <figcaption>The Best Idea certificate from the Embark Startup Innovation Hackathon, June 2026.</figcaption>
       </figure>
-    </article>
+    {% endcall %}
   </section>
 </div>
 
+{# ---------- Kaggle ---------- #}
 {% set k = profile.kaggle %}
 <section id="notebook" class="band band--notebook" aria-labelledby="notebook-heading">
   <div class="wrap notebook">
-    <div class="notebook__text">
+    <div class="notebook__text reveal">
       <header class="section-head">
         <p class="kicker">Kaggle notebook</p>
         <h2 id="notebook-heading" class="section-title">{{ k.title }}</h2>
       </header>
       <p>My XGBoost notebook for the Kaggle competition <em>{{ k.competition }}</em>, written in Python and shared publicly. It earned a {{ k.medal }} medal in {{ k.year }}.</p>
       <p class="notebook__caveat">The medal is for the notebook, not a competition placement. I haven't put the score in context against other entries here, so read it as a record of the run and not a ranking.</p>
-      <p class="work__links"><a href="{{ k.url }}">Open the notebook on Kaggle</a></p>
+      <p class="work__links"><a class="btn btn--solid" href="{{ k.url }}">Open the notebook on Kaggle <span aria-hidden="true">&rarr;</span></a></p>
     </div>
-    <div class="notebook__card">
+    <div class="notebook__card reveal">
       <p class="medal" aria-label="{{ k.medal }} medal"><span>{{ k.medal }}</span></p>
-      <dl class="glance glance--card">
+      <dl class="glance">
         {% for label, value in k.facts %}<dt>{{ label }}</dt><dd>{{ value }}</dd>
         {% endfor %}
       </dl>
@@ -147,38 +153,44 @@
   </div>
 </section>
 
-<section id="writing" class="band band--writing" aria-labelledby="writing-heading">
-  <div class="wrap">
-    <header class="section-head">
-      <p class="kicker">Writing</p>
-      <h2 id="writing-heading" class="section-title">Not everything I work on is code</h2>
-    </header>
-    {% set w = writing[0] %}
-    <article class="essay-entry">
-      <h3><a href="/writing/{{ w.slug }}/">{{ w.title }}</a></h3>
+{# ---------- Writing ---------- #}
+{% set w = writing[0] %}
+<section id="writing" class="band band--writing" data-theme="essay" aria-labelledby="writing-heading">
+  <div class="wrap writing">
+    <div class="writing__text reveal">
+      <header class="section-head">
+        <p class="kicker">Writing</p>
+        <h2 id="writing-heading" class="section-title">Not everything I work on is code</h2>
+      </header>
+      <h3 class="essay-title"><a href="/writing/{{ w.slug }}/">{{ w.title }}</a></h3>
       <p class="work__meta">{{ w.category }} · {{ w.course }} · <time datetime="{{ w.date_iso }}">{{ w.date }}</time></p>
       <p>{{ w.preview }}</p>
       <p class="work__links">
-        <a class="btn btn--solid" href="/writing/{{ w.slug }}/">Read the essay</a>
+        <a class="btn btn--solid" href="/writing/{{ w.slug }}/">Read the essay <span aria-hidden="true">&rarr;</span></a>
         <a class="btn" href="{{ w.presentation }}">Interactive presentation</a>
         <a class="btn" href="{{ w.pdf }}">Download PDF</a>
       </p>
-    </article>
+    </div>
+    <a class="paper reveal" href="/writing/{{ w.slug }}/" tabindex="-1" aria-hidden="true">
+      <img src="/static/images/essay-first-page.webp" width="1025" height="730" loading="lazy" decoding="async" alt="">
+    </a>
   </div>
 </section>
 
+{# ---------- About ---------- #}
 <div class="wrap">
   <section id="about" class="about" aria-labelledby="about-heading">
-    <header class="section-head">
+    <header class="section-head reveal">
       <p class="kicker">About</p>
       <h2 id="about-heading" class="section-title">Where I'm coming from</h2>
     </header>
-    <div class="about__grid">
+    <div class="about__grid reveal">
       <div class="about__text">
         {% for line in profile.about %}<p>{{ line }}</p>{% endfor %}
       </div>
       <div class="contact" id="contact">
-        <h3>Contact</h3>
+        <h3>Say hello</h3>
+        <p><a class="btn btn--solid" href="mailto:{{ profile.email }}">Email me <span aria-hidden="true">&rarr;</span></a></p>
         <ul>
           <li><a href="mailto:{{ profile.email }}">{{ profile.email }}</a></li>
           <li><a href="{{ profile.github }}">GitHub</a></li>

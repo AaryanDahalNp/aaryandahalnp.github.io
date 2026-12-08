@@ -18,14 +18,20 @@ content/
   snippets/            code excerpts shown on project pages (copied verbatim)
   writing/             the essay text as JSON, produced from the .docx
 templates/             base.html, index.html, components/, projects/, writing/
-static/                css/style.css, fonts/, images/, documents/, favicon.svg
+static/                css/style.css, js/site.js, fonts/, images/, documents/, favicon.svg
 scripts/               one-off helpers: public résumé, essay PDF, data extraction
 tests/                 pytest: routes and the static build
 .github/workflows/     deploy.yml (tests, build, deploy to GitHub Pages)
 dist/                  the finished static site (created by build.py, not committed)
 ```
 
-There is no JavaScript on the site and no external request: fonts are self-hosted.
+There is one small script (`static/js/site.js`, about 50 lines) and no external request: fonts are self-hosted.
+The script only highlights the header link for the section you are on and shows which person a dot is in the hero
+chart. The site reads and navigates the same without it. Page transitions, the reading-progress bar and the
+scroll-in effects are plain CSS (`@view-transition`, scroll-driven animations), so browsers that lack them just
+skip the motion. Each project has a colour set in `static/css/style.css` (`[data-theme="..."]`); to recolour a
+project, change its four values there. The stylesheet and script URLs carry a content hash (`?v=...`, set in
+`app.py`), so a browser never keeps an old copy after a deploy.
 
 ## Local development
 
@@ -112,7 +118,7 @@ Homepage text is in `content/projects.py`. Longer write-ups are in the project t
 
 Everything is controlled by the custom properties at the top of `static/css/style.css`:
 `--paper`, `--ink`, `--accent`, `--serif`, `--sans`, and the type and space scales. Charts use the same variables.
-The fonts are Source Serif 4 and Source Sans 3 (SIL Open Font License; licences are in `static/fonts/`).
+The fonts are Fraunces (headings), Source Sans 3 (text) and Source Serif 4 (the essay), all under the SIL Open Font License; licences are in `static/fonts/`.
 
 ## Push
 
