@@ -273,7 +273,6 @@ a:focus-visible, summary:focus-visible, .btn:focus-visible {
   .work { padding: var(--space-4); grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); align-items: start; }
   .work--flip { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); }
   .work--flip .work__visual { order: -1; }
-  .work__visual { position: sticky; top: 6rem; }
   .notebook { grid-template-columns: minmax(0, 1fr) 25rem; }
   .writing { grid-template-columns: minmax(0, 1fr) 26rem; }
   .about__grid { grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--space-5); }
