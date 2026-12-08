@@ -24,10 +24,21 @@ PROFILE = {
         "learning and systems programming, and I'd like to keep working on both through internships "
         "and undergraduate research.",
     ],
-    # Shown once, under Selected Work. Described exactly as the Kaggle medal is: a notebook medal.
+    # The Kaggle notebook. Facts were read from the public notebook page in December 2026;
+    # the year comes from the original brief (the page only says "a year ago").
+    # It is a medal for the notebook, not a competition placement.
     "kaggle": {
         "url": "https://www.kaggle.com/code/aaryandahalnp/predict-fertilizer-xgboost",
-        "text": "for a published fertilizer prediction notebook that uses XGBoost. "
-                "It is a medal for the notebook, not a competition placement.",
+        "title": "Predict Fertilizer XGBoost",
+        "year": "2025",
+        "medal": "Bronze",
+        "competition": "Predicting Optimal Fertilizers",
+        "facts": [
+            ("Model", "XGBoost, in Python"),
+            ("Competition", "Predicting Optimal Fertilizers"),
+            ("Private score", "0.33860"),
+            ("Run time", "2 min 22 s, final version (5 of 5)"),
+            ("Reception", "10 votes, 2 copies, Apache 2.0 licence"),
+        ],
     },
 }

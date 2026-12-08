@@ -2,9 +2,13 @@
   <div class="wrap site-header__inner">
     <a class="wordmark" href="/"{% if current == 'home' %} aria-current="page"{% endif %}>Aaryan Dahal</a>
     <nav aria-label="Main">
-      <ul>
-        <li><a href="/#work"{% if current == 'work' %} aria-current="page"{% endif %}>Work</a></li>
+      {# The two halves of the site, as a switch that is on every page #}
+      <ul class="switch" aria-label="Sections">
+        <li><a href="/#work"{% if current == 'work' %} aria-current="page"{% endif %}>Projects</a></li>
         <li><a href="/#writing"{% if current == 'writing' %} aria-current="page"{% endif %}>Writing</a></li>
+      </ul>
+      <ul class="site-header__more">
+        <li><a href="/#notebook">Notebook</a></li>
         <li><a href="/#about">About</a></li>
         <li><a href="{{ profile.resume }}">Résumé</a></li>
       </ul>

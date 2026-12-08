@@ -1,28 +1,53 @@
 {% extends "base.html" %}
 {% from "components/figure.html" import figure %}
 
-{% block content %}
-<div class="wrap">
-  <section class="intro" aria-labelledby="top">
-    <h1 id="top">Aaryan Dahal</h1>
-    {% for line in profile.intro %}<p class="intro__text">{{ line }}</p>{% endfor %}
-    <ul class="inline-links" aria-label="Résumé and profiles">
-      <li><a href="{{ profile.resume }}">Résumé (PDF)</a></li>
-      <li><a href="{{ profile.github }}">GitHub</a></li>
-      <li><a href="{{ profile.linkedin }}">LinkedIn</a></li>
-      <li><a href="mailto:{{ profile.email }}">Email</a></li>
-    </ul>
-  </section>
+{% macro chips(tech) %}<ul class="chips" aria-label="Built with">{% for t in tech.split(", ") %}<li>{{ t }}</li>{% endfor %}</ul>{% endmacro %}
 
+{% block content %}
+<section class="hero" aria-labelledby="top">
+  <div class="wrap hero__grid">
+    <div class="hero__main">
+      <p class="kicker">Computer science · Howard University</p>
+      <h1 id="top">Aaryan Dahal</h1>
+      {% for line in profile.intro %}<p class="intro__text">{{ line }}</p>{% endfor %}
+      <p class="hero__actions">
+        <a class="btn btn--solid" href="#work">See the four projects <span aria-hidden="true">&darr;</span></a>
+        <a class="btn" href="#writing">Read my essay <span aria-hidden="true">&darr;</span></a>
+      </p>
+      <ul class="inline-links" aria-label="Résumé and profiles">
+        <li><a href="{{ profile.resume }}">Résumé (PDF)</a></li>
+        <li><a href="{{ profile.github }}">GitHub</a></li>
+        <li><a href="{{ profile.linkedin }}">LinkedIn</a></li>
+        <li><a href="mailto:{{ profile.email }}">Email</a></li>
+      </ul>
+    </div>
+    <aside class="hero__aside" aria-label="At a glance">
+      <dl class="glance">
+        <dt>Studying</dt><dd>Computer science, first year</dd>
+        <dt>Based in</dt><dd>Washington, D.C.</dd>
+        <dt>From</dt><dd>Bhaktapur, Nepal</dd>
+        <dt>Working on</dt><dd>Machine learning and systems programming</dd>
+        <dt>Latest</dt><dd><a href="/writing/{{ writing[0].slug }}/">A research essay on friendships that go quiet</a></dd>
+      </dl>
+    </aside>
+  </div>
+</section>
+
+<div class="wrap">
   <section id="work" class="work-list" aria-labelledby="work-heading">
-    <h2 id="work-heading" class="section-title">Selected work</h2>
+    <header class="section-head">
+      <p class="kicker">Projects</p>
+      <h2 id="work-heading" class="section-title">Four things I built, with the measurements</h2>
+    </header>
 
     {# 1. Activity recognition: text beside the per-person chart #}
     {% set p = projects[0] %}
     <article class="work work--lead">
       <div class="work__text">
+        <p class="work__no" aria-hidden="true">01</p>
         <h3><a href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
-        <p class="work__meta">{{ p.dates }} · {{ p.tech }}</p>
+        <p class="work__meta">{{ p.dates }}</p>
+        {{ chips(p.tech) }}
         <p>{{ p.problem }}</p>
         <p>{{ p.contribution }}</p>
         <p>{{ p.highlight }}</p>
@@ -39,8 +64,10 @@
     {% set p = projects[1] %}
     <article class="work work--lead">
       <div class="work__text">
+        <p class="work__no" aria-hidden="true">02</p>
         <h3><a href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
-        <p class="work__meta">{{ p.dates }} · {{ p.tech }}</p>
+        <p class="work__meta">{{ p.dates }}</p>
+        {{ chips(p.tech) }}
         <p>{{ p.problem }}</p>
         <p>{{ p.contribution }}</p>
         <p>{{ p.highlight }}</p>
@@ -59,8 +86,10 @@
     {% set p = projects[2] %}
     <article class="work">
       <div class="work__text">
+        <p class="work__no" aria-hidden="true">03</p>
         <h3><a href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
-        <p class="work__meta">{{ p.tech }}</p>
+        <p class="work__meta">{{ p.dates }}</p>
+        {{ chips(p.tech) }}
         <p>{{ p.problem }}</p>
         <p>{{ p.contribution }}</p>
         <p>{{ p.highlight }}</p>
@@ -74,39 +103,76 @@
       </figure>
     </article>
 
-    {# 4. Agricultural credit scoring: text only #}
+    {# 4. Agricultural credit scoring: text beside the certificate #}
     {% set p = projects[3] %}
-    <article class="work work--text">
+    <article class="work">
       <div class="work__text">
+        <p class="work__no" aria-hidden="true">04</p>
         <h3><a href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
-        <p class="work__meta">{{ p.dates }} · {{ p.tech }}</p>
+        <p class="work__meta">{{ p.dates }}</p>
+        {{ chips(p.tech) }}
         <p>{{ p.problem }}</p>
         <p>{{ p.contribution }}</p>
         <p>{{ p.highlight }}</p>
         <p class="work__links"><a href="/projects/{{ p.slug }}/">Read about the prototype and its limits</a></p>
       </div>
+      <figure class="figure figure--shot">
+        <img src="{{ certificate.image }}" width="{{ certificate.width }}" height="{{ certificate.height }}" loading="lazy" decoding="async" alt="{{ certificate.alt }}">
+        <figcaption>The Best Idea certificate from the Embark Startup Innovation Hackathon, June 2026.</figcaption>
+      </figure>
     </article>
-
-    <p class="aside">Also: a <a href="{{ profile.kaggle.url }}">Kaggle Notebook Bronze Medal</a> (2025) {{ profile.kaggle.text }}</p>
   </section>
+</div>
 
-  <section id="writing" class="writing" aria-labelledby="writing-heading">
-    <h2 id="writing-heading" class="section-title">Writing</h2>
+{% set k = profile.kaggle %}
+<section id="notebook" class="band band--notebook" aria-labelledby="notebook-heading">
+  <div class="wrap notebook">
+    <div class="notebook__text">
+      <header class="section-head">
+        <p class="kicker">Kaggle notebook</p>
+        <h2 id="notebook-heading" class="section-title">{{ k.title }}</h2>
+      </header>
+      <p>My XGBoost notebook for the Kaggle competition <em>{{ k.competition }}</em>, written in Python and shared publicly. It earned a {{ k.medal }} medal in {{ k.year }}.</p>
+      <p class="notebook__caveat">The medal is for the notebook, not a competition placement. I haven't put the score in context against other entries here, so read it as a record of the run and not a ranking.</p>
+      <p class="work__links"><a href="{{ k.url }}">Open the notebook on Kaggle</a></p>
+    </div>
+    <div class="notebook__card">
+      <p class="medal" aria-label="{{ k.medal }} medal"><span>{{ k.medal }}</span></p>
+      <dl class="glance glance--card">
+        {% for label, value in k.facts %}<dt>{{ label }}</dt><dd>{{ value }}</dd>
+        {% endfor %}
+      </dl>
+      <p class="caption">Read from the public notebook page, December 2026.</p>
+    </div>
+  </div>
+</section>
+
+<section id="writing" class="band band--writing" aria-labelledby="writing-heading">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="kicker">Writing</p>
+      <h2 id="writing-heading" class="section-title">Not everything I work on is code</h2>
+    </header>
     {% set w = writing[0] %}
     <article class="essay-entry">
       <h3><a href="/writing/{{ w.slug }}/">{{ w.title }}</a></h3>
       <p class="work__meta">{{ w.category }} · {{ w.course }} · <time datetime="{{ w.date_iso }}">{{ w.date }}</time></p>
       <p>{{ w.preview }}</p>
       <p class="work__links">
-        <a href="/writing/{{ w.slug }}/">Read essay</a>
-        <a href="{{ w.presentation }}">Interactive presentation</a>
-        <a href="{{ w.pdf }}">Download PDF</a>
+        <a class="btn btn--solid" href="/writing/{{ w.slug }}/">Read the essay</a>
+        <a class="btn" href="{{ w.presentation }}">Interactive presentation</a>
+        <a class="btn" href="{{ w.pdf }}">Download PDF</a>
       </p>
     </article>
-  </section>
+  </div>
+</section>
 
+<div class="wrap">
   <section id="about" class="about" aria-labelledby="about-heading">
-    <h2 id="about-heading" class="section-title">About</h2>
+    <header class="section-head">
+      <p class="kicker">About</p>
+      <h2 id="about-heading" class="section-title">Where I'm coming from</h2>
+    </header>
     <div class="about__grid">
       <div class="about__text">
         {% for line in profile.about %}<p>{{ line }}</p>{% endfor %}

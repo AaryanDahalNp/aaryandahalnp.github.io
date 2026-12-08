@@ -4,7 +4,7 @@
 {% block content %}
 <div class="wrap">
   <header class="project-head">
-    <p class="crumb"><a href="/#work">&larr; Selected work</a></p>
+    <p class="crumb"><a href="/#work">&larr; All projects</a></p>
     <h1>{% block title_text %}{{ project.title }}{% endblock %}</h1>
     <p class="dek">{% block dek %}{% endblock %}</p>
     <dl class="facts">
@@ -19,7 +19,8 @@
     <nav class="link-row" aria-label="More work">
       {% set i = projects.index(project) %}
       {% if i > 0 %}<a href="/projects/{{ projects[i-1].slug }}/">&larr; {{ projects[i-1].short_title }}</a>{% endif %}
-      {% if i < projects|length - 1 %}<a href="/projects/{{ projects[i+1].slug }}/">{{ projects[i+1].short_title }} &rarr;</a>{% endif %}
+      {% if i < projects|length - 1 %}<a href="/projects/{{ projects[i+1].slug }}/">{{ projects[i+1].short_title }} &rarr;</a>{% else %}<a href="/#notebook">My Kaggle notebook &rarr;</a>{% endif %}
+      <a href="/writing/{{ writing[0].slug }}/">Writing: {{ writing[0].title }} &rarr;</a>
     </nav>
   </div>
 </div>
