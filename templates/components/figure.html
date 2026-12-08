@@ -1,0 +1,7 @@
+{# A figure with a caption. Use: {% call figure("Caption text") %} ...svg or img... {% endcall %} #}
+{% macro figure(caption) %}
+<figure class="figure">
+  {{ caller() }}
+  <figcaption>{{ caption }}</figcaption>
+</figure>
+{% endmacro %}

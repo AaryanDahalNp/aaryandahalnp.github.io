@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }}</title>
+  <meta name="description" content="{{ page_description }}">
+  <link rel="canonical" href="{{ site_url }}{{ page_path }}">
+  <meta property="og:type" content="{{ 'article' if reading_page else 'website' }}">
+  <meta property="og:site_name" content="Aaryan Dahal">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ page_description }}">
+  <meta property="og:url" content="{{ site_url }}{{ page_path }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#fbfaf6">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  {# Only the two fonts the first screen needs are preloaded. The italic loads when something uses it. #}
+  <link rel="preload" href="{{ url_for('static', filename='fonts/source-serif-4-roman.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/source-sans-3.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body{% if reading_page %} class="reading"{% endif %}>
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% include "components/navigation.html" %}
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+  {% include "components/footer.html" %}
+</body>
+</html>

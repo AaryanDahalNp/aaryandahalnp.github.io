@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "components/figure.html" import figure %}
+{# Shared top of every project page: title, one-line summary and a few plain facts. #}
+{% block content %}
+<div class="wrap">
+  <header class="project-head">
+    <p class="crumb"><a href="/#work">&larr; Selected work</a></p>
+    <h1>{% block title_text %}{{ project.title }}{% endblock %}</h1>
+    <p class="dek">{% block dek %}{% endblock %}</p>
+    <dl class="facts">
+      <dt>When</dt><dd>{{ project.dates }}</dd>
+      <dt>Built with</dt><dd>{{ project.tech }}</dd>
+      {% block extra_facts %}{% endblock %}
+      {% if project.repo %}<dt>Code</dt><dd><a href="{{ project.repo }}">{{ project.repo | replace("https://", "") }}</a></dd>{% endif %}
+    </dl>
+  </header>
+  <div class="project-body">
+    {% block body %}{% endblock %}
+    <nav class="link-row" aria-label="More work">
+      {% set i = projects.index(project) %}
+      {% if i > 0 %}<a href="/projects/{{ projects[i-1].slug }}/">&larr; {{ projects[i-1].short_title }}</a>{% endif %}
+      {% if i < projects|length - 1 %}<a href="/projects/{{ projects[i+1].slug }}/">{{ projects[i+1].short_title }} &rarr;</a>{% endif %}
+    </nav>
+  </div>
+</div>
+{% endblock %}

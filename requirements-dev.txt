@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+# Only for the one-off document scripts in scripts/ (public résumé, essay PDF). Not needed to build the site.
+PyMuPDF>=1.24

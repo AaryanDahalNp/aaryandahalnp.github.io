@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap prose-page">
+  <h1>That page isn't here</h1>
+  <p>The address may have a typo, or the page may have moved. These are the places that exist:</p>
+  <ul>
+    <li><a href="/">Home</a></li>
+    {% for p in projects %}<li><a href="/projects/{{ p.slug }}/">{{ p.short_title }}</a></li>
+    {% endfor %}
+    {% for w in writing %}<li><a href="/writing/{{ w.slug }}/">{{ w.title }}</a> (essay)</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

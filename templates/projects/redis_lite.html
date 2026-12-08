@@ -1,0 +1,122 @@
+{% extends "projects/_layout.html" %}
+{% from "components/figure.html" import figure %}
+
+{% block dek %}A database server that speaks the Redis wire protocol, written from scratch to find out how the pieces fit: sockets, an event loop, parsing, expiry, crash recovery and replication. It is a learning project, not a replacement for Redis.{% endblock %}
+
+{% block extra_facts %}
+<dt>Scope</dt><dd>Strings, lists, hashes and sets; 63 commands; macOS and Apple clang only</dd>
+{% endblock %}
+
+{% block body %}
+<section aria-labelledby="demo">
+  <h2 id="demo">What it does</h2>
+  <p>Start the server and talk to it over TCP. Inline commands work from <code>nc</code>, so no client library is needed. This is a real session against the built server, with the raw replies it sent back:</p>
+<pre tabindex="0"><code>&gt; SET greeting "hello world"
++OK
+&gt; GET greeting
+$11
+hello world
+&gt; INCR visits
+:1
+&gt; INCR visits
+:2
+&gt; RPUSH queue a b c
+:3
+&gt; LRANGE queue 0 -1
+*3
+$1
+a
+$1
+b
+$1
+c
+&gt; SET session abc EX 30
++OK
+&gt; TTL session
+:30
+&gt; HSET user name aaryan
+:1
+&gt; HGET user name
+$6
+aaryan</code></pre>
+  <p class="code-note">Replies are RESP2: <code>+</code> is a simple string, <code>:</code> an integer, <code>$n</code> a string of n bytes, <code>*n</code> an array of n items. I haven't tested it against the real <code>redis-cli</code> or <code>redis-benchmark</code>, because Redis isn't installed on my machine. The wire format is tested byte for byte.</p>
+</section>
+
+<section aria-labelledby="arch">
+  <h2 id="arch">How it is put together</h2>
+  <figure class="figure">
+    <svg class="chart" viewBox="0 0 480 330" width="480" height="330" role="img" aria-labelledby="arch-t arch-d">
+      <title id="arch-t">redis-lite architecture</title>
+      <desc id="arch-d">Clients connect over TCP to one process. Inside it, a single-threaded event loop on kqueue feeds an incremental RESP parser, which feeds a command table acting on an in-memory database. Writes are propagated to an append-only file buffer on disk and to a replication stream with a backlog, which feeds replicas. A forked child process writes snapshots and rewrites the log.</desc>
+      <rect class="box" x="112" y="6" width="362" height="318" rx="2"/>
+      <text x="124" y="24" class="note">redis-lite process</text>
+      <rect class="box" x="124" y="34" width="338" height="40"/><text x="136" y="52">Event loop: kqueue (poll fallback)</text><text class="note" x="136" y="67">one thread, backpressure, connection limits</text>
+      <rect class="box" x="124" y="90" width="338" height="36"/><text x="136" y="113">RESP parser (handles requests split across packets)</text>
+      <rect class="box" x="124" y="142" width="338" height="36"/><text x="136" y="165">Command table: 63 commands</text>
+      <rect class="box" x="124" y="194" width="338" height="36"/><text x="136" y="217">Database: strings, lists, hashes, sets, expiry</text>
+      <rect class="box" x="124" y="246" width="164" height="36"/><text x="134" y="262">AOF buffer</text><text class="note" x="134" y="276">fsync policy</text>
+      <rect class="box" x="298" y="246" width="164" height="36"/><text x="308" y="262">Replication</text><text class="note" x="308" y="276">stream + backlog</text>
+      <rect class="box" x="124" y="290" width="338" height="28" stroke-dasharray="4 3"/><text x="136" y="309">fork(): child writes snapshot or rewrites the log</text>
+      <rect class="box" x="6" y="130" width="84" height="36"/><text x="16" y="153">Clients</text>
+      <line class="arrow" x1="90" y1="148" x2="122" y2="148"/><text class="note" x="64" y="124" text-anchor="middle">TCP</text>
+      <rect class="box" x="6" y="252" width="84" height="36"/><text x="16" y="275">Replicas</text>
+      <line class="arrow" x1="122" y1="270" x2="92" y2="270"/>
+    </svg>
+    <figcaption>My own redraw of the design in the repository's README. It is a diagram of the structure, not a measurement.</figcaption>
+  </figure>
+  <p>Everything that touches the data runs on one thread. The event loop asks the kernel (through <code>kqueue</code>, or plain <code>poll()</code> as a portable fallback) which sockets are ready, reads whatever has arrived, and hands it to a parser that keeps its place if a request arrives in pieces. The parser's tests feed it every possible way of chunking the input. A complete request goes to the command table, which changes the in-memory database and, for writes, adds the command to the append-only file buffer and to the replication stream.</p>
+  <p>One thread means there is no locking to get wrong, and it also means one slow command stalls everyone. The README lists that as a limitation rather than hiding it.</p>
+</section>
+
+<section aria-labelledby="persist">
+  <h2 id="persist">Surviving a crash, and the fork trick</h2>
+  <p>There are two ways data reaches disk. The <strong>append-only file</strong> logs every write, with a choice of when to <code>fsync</code>: on every batch, once a second, or never. On startup the log is replayed, and a half-written last entry from a crash is cut off. A <strong>snapshot</strong> is a point-in-time copy of the whole dataset. Its format ends with a CRC32 checksum, it is written to a temporary file and renamed into place, and loading is all-or-nothing, so a damaged file is rejected instead of half-loaded.</p>
+  <p>Writing a snapshot of a large dataset takes a while. If the event loop does it, every client waits. The fix is the part I found most interesting: <code>fork()</code>. The child process gets what looks like a frozen copy of memory (the operating system shares the pages and copies one only when somebody writes to it), writes the snapshot at its own pace, and exits. The parent keeps serving requests, and only pays for the fork itself.</p>
+<pre tabindex="0"><code>{{ snippet("redis_bgsave.cpp") }}</code></pre>
+  <p class="code-note">From <code>src/server_persist.cpp</code>, unedited. The child closes the sockets it inherited, writes the snapshot, and calls <code>_exit</code> so it doesn't run the parent's cleanup.</p>
+  {% call figure("Time the server is blocked while saving one million keys with 100-byte values, on an Apple M5, from the project's benchmark script. Compares redis-lite with itself. A re-run for this page measured 287 ms and 6.6 ms.") %}
+    {{ charts.bars("redis-fork", [
+        {"label": "SAVE, in the main process", "value": 286, "series": "c"},
+        {"label": "BGSAVE, forked child", "value": 6, "series": "b"}],
+      "Server stall while saving one million keys",
+      "A synchronous SAVE blocks the server for 286 milliseconds. A background save in a forked child blocks it for 6 milliseconds.") }}
+  {% endcall %}
+  <p>The background save still takes about 320 ms in total for a million keys; that time just happens in the child. What changes is how long clients are stuck waiting: 6 ms instead of 286. The stall also grows with the dataset (1.1 ms at 100,000 keys and 6.6 ms at one million in my re-run), so the 6 ms is specific to this size.</p>
+</section>
+
+<section aria-labelledby="bench">
+  <h2 id="bench">Performance, with the conditions attached</h2>
+  <p>The benchmark tool is part of the repository. The load generator runs on the same machine as the server, with one thread per client, so these numbers describe one Apple M5 (10 cores) on loopback. They move by about 10% between runs.</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Benchmark results">
+    <table>
+      <caption>Selected results</caption>
+      <thead><tr><th scope="col">Measurement</th><th scope="col" class="r">Result</th><th scope="col">Conditions</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">GET, batched</th><td class="r">4.77 million requests/s</td><td>50 clients, 256 requests per batch. A re-run for this page gave 4.28 million.</td></tr>
+        <tr><th scope="row">SET, batched</th><td class="r">1.96 million requests/s</td><td>Same setup as above.</td></tr>
+        <tr><th scope="row">GET, not batched</th><td class="r">about 204,000 requests/s</td><td>50 clients, one request at a time. Limited by loopback system calls, not by the server.</td></tr>
+        <tr><th scope="row">kqueue vs poll</th><td class="r">212,000 vs 49,000 requests/s</td><td>50 active clients plus 5,000 idle connections. With no idle connections poll is about as fast.</td></tr>
+        <tr><th scope="row">AOF every second</th><td class="r">4% slower SET</td><td>On macOS, <code>fsync</code> doesn't flush the drive's own cache, so the cost of syncing on every write looks smaller here than it would on Linux.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>These are comparisons of redis-lite with itself under different settings. I haven't benchmarked it against Redis, so it would be wrong to read any of this as faster or slower than Redis, and the throughput isn't a claim about other hardware, commands or workloads.</p>
+</section>
+
+<section aria-labelledby="tests">
+  <h2 id="tests">How I tested it</h2>
+  <p>There are 56 C++ unit tests and 74 integration tests. When I ran them for this page, all 56 and all 74 passed (the integration suite took about 77 seconds). The integration tests start real server processes and then abuse them: <code>kill -9</code> in the middle of writes, truncated and corrupted files, slow readers, 200 clients at once, and a fault-injecting TCP proxy that cuts and stalls the network during replication. Four of them send tens of thousands of random commands (30,000 per run) and compare every reply with an independent Python model of the database.</p>
+  <p>The README also reports that the whole suite passes under AddressSanitizer and UBSan. I didn't re-run that part for this page.</p>
+</section>
+
+<section aria-labelledby="limits">
+  <h2 id="limits">What it isn't</h2>
+  <ul>
+    <li>Not Redis, and not production-ready. No clustering, Lua, transactions, pub/sub, sorted sets, authentication, TLS or eviction.</li>
+    <li>Single-threaded: one slow command such as <code>KEYS *</code> on a huge dataset stalls every client.</li>
+    <li>Replication is asynchronous. A write the master acknowledged can be lost on failover unless the client used <code>WAIT</code>, and failover is manual. A test in the repository demonstrates the loss.</li>
+    <li>Tested only on macOS with Apple clang. It should build on Linux, but I haven't verified that.</li>
+  </ul>
+  <p class="link-row"><a href="{{ project.repo }}">Open the repository</a></p>
+</section>
+{% endblock %}

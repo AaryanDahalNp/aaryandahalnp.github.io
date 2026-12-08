@@ -1,0 +1,76 @@
+{% extends "projects/_layout.html" %}
+{% from "components/figure.html" import figure %}
+
+{% block dek %}A Django app that reads a syllabus, suggests exams and deadlines, and makes me approve each one against the text it came from before anything is written to Google Calendar. The interesting part is not the extraction. It is what the app does when the extraction might be wrong.{% endblock %}
+
+{% block extra_facts %}
+<dt>Status</dt><dd>Local prototype. Not deployed, no accounts, single user</dd>
+{% endblock %}
+
+{% block body %}
+<section aria-labelledby="idea">
+  <h2 id="idea">The problem I wanted to avoid</h2>
+  <p>A language model can pull dates out of a syllabus quickly. It can also read "10/11" as the wrong month, invent a year, or miss that a class is cancelled. If the result goes straight into a calendar, a wrong date looks exactly like a right one, and a student finds out when they miss something.</p>
+  <p>So the app puts a person in the loop twice. First to approve each extracted date, and then to approve the exact set of calendar changes. Nothing the model suggests is approved automatically.</p>
+  <ol class="flow">
+    <li>Paste syllabus text or upload a PDF<small>Text-based PDFs only: up to 5 MiB, 30 pages and 60,000 characters.</small></li>
+    <li>Preview the exact text that would be sent<small>It is stored locally and editable, so I can remove personal details first.</small></li>
+    <li class="you"><strong>Consent to the AI request</strong><small>A separate checkbox every time. Without a Gemini key the app still works for manual entry.</small></li>
+    <li>The model proposes events, each with an excerpt and page<small>Structured output, validated before it is saved.</small></li>
+    <li class="you"><strong>Review and approve each event</strong><small>Ambiguous or out-of-term dates are flagged and block approval until I resolve them.</small></li>
+    <li>Preview the calendar changes<small>Additions, updates, removals and overlaps with other events. Nothing is written yet.</small></li>
+    <li class="you"><strong>Confirm the exact preview</strong><small>If the calendar changed since the preview, it is refused as stale.</small></li>
+  </ol>
+</section>
+
+<section aria-labelledby="source">
+  <h2 id="source">Checking the source before sending it anywhere</h2>
+  <figure class="figure figure--narrow">
+    <img src="/static/images/syllabus-planner-source-consent.webp" width="900" height="1597" loading="lazy" decoding="async"
+         alt="The Syllabus section of the app showing pasted synthetic syllabus text, a PDF upload field, and a panel titled Exact text for AI extraction with a checkbox reading: I reviewed this text and permit sending it to the configured AI provider for event extraction. The extraction button is disabled and says AI extraction not configured.">
+    <figcaption>The syllabus panel, running on my machine with a synthetic course. The extraction button is greyed out because I haven't configured a Gemini key in this demo.</figcaption>
+  </figure>
+  <p>Syllabus text goes to a third-party service only after I've read it in the box labelled "Exact text for AI extraction" and ticked the consent box. If the request fails, my edited text stays on my machine. If I later change the saved syllabus, any AI suggestion made from the old text is flagged until I review it again.</p>
+  <p>There is also a daily cap on AI calls and a refusal to run two at once. That is a local guardrail, not a billing guarantee, and the README says so.</p>
+</section>
+
+<section aria-labelledby="review">
+  <h2 id="review">Why every suggestion shows its source</h2>
+  <figure class="figure">
+    <img src="/static/images/syllabus-planner-event-drafts.webp" width="1500" height="904" loading="lazy" decoding="async"
+         alt="The Event drafts list for a synthetic course: Assignment 1 on Friday October 23 2026, Midterm exam on Monday October 26 2026, and No class on Thursday November 26 2026 marked as a cancellation signal. Each is marked Approved and shows the syllabus wording and a source excerpt.">
+    <figcaption>Event drafts for the synthetic demo course created by <code>manage.py seed_demo</code>. These three were seeded already approved to demonstrate the preview step. No AI extraction ran, so the "source excerpt" lines are placeholder text, not model output.</figcaption>
+  </figure>
+  <p>Each draft carries the wording from the syllabus ("October 23, 2026"), a short excerpt of the surrounding text, and the page it was found on. Seeing the excerpt next to the date is what makes a wrong date easy to catch, because I can compare the two without opening the PDF. The app is careful about what an excerpt proves, though. The README puts it plainly: an excerpt supports traceability, not correctness.</p>
+  <p>The checks around it are deliberately cautious:</p>
+  <ul>
+    <li>A numeric date like 3/4 is flagged as ambiguous unless the course sets a date convention (month first or day first).</li>
+    <li>Dates outside the course's term, invalid dates, and missing source evidence are flagged for a person to resolve.</li>
+    <li>A timed event needs a confirmed start and end time. The app won't guess a duration.</li>
+    <li>"No class" and "no assignment" lines become cancellation <em>proposals</em>. They are not delete commands.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="calendar">
+  <h2 id="calendar">Protecting the calendar</h2>
+  <p>Before writing, the app reads the calendar and builds a preview: what would be added, updated or removed, and where new events overlap existing ones. When I confirm, it reads the calendar again and compares it with the snapshot the preview was based on, including each event's version. If anything differs, the preview is refused as stale and I have to look again.</p>
+  <p>The app only ever changes events it created, which it recognises by private metadata it attached. Everything else in the calendar is read-only to it. A cancellation can propose removing an app-created event only when the course, the event category and the date all match. Other events on that day can show up as overlap warnings but are never touched.</p>
+  <p>Google Calendar writes are immediate and the app can't undo them. If a batch fails partway, the sync is marked partially failed, and the instruction is to check the calendar before trying again.</p>
+</section>
+
+<section aria-labelledby="status">
+  <h2 id="status">What is and isn't verified</h2>
+  <div class="note-box">
+    <p>When I ran the test suite for this page, all 27 tests passed. They use mocked Google and Gemini responses, so they test my logic and not the real services.</p>
+    <p>I have not yet verified a successful live Gemini extraction, or an end-to-end write to a real Google Calendar. The repository README says the same, and says nothing about extraction accuracy because I haven't measured it. Until I have, I'd call this a prototype.</p>
+  </div>
+  <p>While preparing this page I re-read the code for three problems an earlier review had raised. Two look resolved in the current repository: a cancellation without a date is now rejected, in both the form and the model, and a cancellation is matched on course, category and date before anything is proposed for removal. The third is still there. The synthetic demo's "Assignment 1" is due at 5:00 PM in the source text, but the seeded event has no time, so it appears as an all-day event.</p>
+  <p>It is a small thing, but it matters to the project's point: the demo data shows a gap between source and calendar, and I'd rather say so than crop it out of the screenshot.</p>
+</section>
+
+<section aria-labelledby="stack">
+  <h2 id="stack">How it is built</h2>
+  <p>Python and Django 5.2 with server-rendered templates and a SQLite database. PDF text comes from <code>pypdf</code>, model output is validated with Pydantic, and the Gemini and Google Calendar calls go through Google's Python libraries. Everything binds to <code>127.0.0.1</code>. There is no login, so it is meant to run only on my own computer. OAuth tokens live in the local SQLite database, which is git-ignored along with <code>.env</code>. I haven't deployed it anywhere, and the README warns against exposing the dev server.</p>
+  <p class="link-row"><a href="{{ project.repo }}">Open the repository</a></p>
+</section>
+{% endblock %}

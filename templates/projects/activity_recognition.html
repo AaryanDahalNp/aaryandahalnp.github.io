@@ -1,0 +1,119 @@
+{% extends "projects/_layout.html" %}
+{% from "components/figure.html" import figure %}
+{% set summary = load_json("data/har_summary.json") %}
+{% set people = load_json("data/har_per_person.json") %}
+{% set e1 = summary.e1_leakage %}
+{% set phones = summary.e3_e4_new_phone %}
+
+{% block dek %}A phone can tell whether you are walking or sitting from its motion sensors, and published scores for this are very high. I wanted to know how much of that holds up for a person, or a phone, the model has never seen.{% endblock %}
+
+{% block extra_facts %}
+<dt>Type</dt><dd>Independent experiments; not peer reviewed</dd>
+{% endblock %}
+
+{% block body %}
+<section aria-labelledby="task">
+  <h2 id="task">The task</h2>
+  <p>The input is a few seconds of accelerometer and gyroscope readings from a phone. The output is one of a handful of activities: walking, going up or down stairs, sitting, standing, lying down. I used two public datasets. <strong>UCI HAR</strong> has 30 people with a phone on the waist and six activities. <strong>MotionSense</strong> has 24 people with an iPhone in a trouser pocket, and shares five of those activities.</p>
+  <p>Each recording is cut into windows of 128 readings (2.56 seconds), and consecutive windows overlap by half. I compared four models, all small and none tuned: one that always guesses the most common class, two logistic regressions on hand-made features (56 of mine, and UCI's 561), and a 1D convolutional network of about 44,000 parameters.</p>
+  <p>The score throughout is <strong>macro-F1</strong>: the F1 score of each activity, averaged so that every activity counts equally. It is not accuracy. 1.0 is perfect; always guessing the most common class scores about 0.05.</p>
+</section>
+
+<section aria-labelledby="splits">
+  <h2 id="splits">Why the way you split the data matters</h2>
+  <p>The usual recipe shuffles all the windows and sets 20% aside for testing. That puts windows from the same person on both sides. Two of a person's neighbouring windows are nearly the same signal, and a model can also learn how that particular person walks. A good score then partly measures memory of the people in the test set.</p>
+  <p>So I scored the same models three ways:</p>
+  <ul>
+    <li><strong>Random windows.</strong> The usual recipe.</li>
+    <li><strong>Leave one person out.</strong> Train on 29 people, test on the 30th, and repeat for everyone.</li>
+    <li><strong>Leave one dataset out.</strong> Train on all of UCI HAR and test on MotionSense, and the other way round.</li>
+  </ul>
+  <p>I also ran a control. Random splitting has two possible leaks: overlapping windows, and the same person. Keeping only every second window, so that no two kept windows overlap, barely changed the gap (+0.007, 95% interval −0.002 to 0.018, no difference detected). That points at the same-person effect, not the overlap.</p>
+</section>
+
+<section aria-labelledby="leak">
+  <h2 id="leak">What random splitting added</h2>
+  {% call figure("Six-class UCI HAR, macro-F1 with a 95% interval from resampling the 30 people. The axis starts at 0.85, not 0. Source: results/tables.md in the repository.") %}
+    {{ charts.interval_rows("har-leak", [
+        {"label": "1D CNN, random windows", "mean": e1.cnn_random.mean, "lo": e1.cnn_random.lo, "hi": e1.cnn_random.hi, "series": "c"},
+        {"label": "1D CNN, new person", "mean": e1.cnn_new_person.mean, "lo": e1.cnn_new_person.lo, "hi": e1.cnn_new_person.hi, "series": "b"},
+        {"label": "Logistic regression (56 features), random windows", "mean": e1.logreg_random.mean, "lo": e1.logreg_random.lo, "hi": e1.logreg_random.hi, "series": "c"},
+        {"label": "Logistic regression (56 features), new person", "mean": e1.logreg_new_person.mean, "lo": e1.logreg_new_person.lo, "hi": e1.logreg_new_person.hi, "series": "b"}],
+        "Macro-F1 on random windows versus new people, two models",
+        "For the CNN, random windows score 0.964 and new people 0.926. For logistic regression on 56 features, random windows score 0.964 and new people 0.915. Intervals overlap partly but the paired difference is positive in both cases.",
+        lo=0.85, hi=1.0, ticks=(0.85, 0.9, 0.95, 1.0)) }}
+  {% endcall %}
+  <p>For the CNN, random splitting scored <span class="num">3.9</span> macro-F1 points higher than holding people out (95% interval 2.0 to 6.4, resampling the 30 people). For the 56-feature logistic regression it was 4.8 points (2.9 to 7.1). The effect is small next to the headline score, but it only goes one way, and it is the number a reader would otherwise never see.</p>
+</section>
+
+<section aria-labelledby="people">
+  <h2 id="people">An average that hides one person</h2>
+  <p>With one person held out at a time, the CNN averages {{ "%.2f"|format(people.mean) }} macro-F1 across the 30 people (standard deviation {{ "%.2f"|format(people.sd) }}, three training seeds averaged per person). That sounds uniformly good. It isn't.</p>
+  {% call figure("Each person's macro-F1 when they were the held-out test person, six-class UCI HAR, 1D CNN, averaged over three seeds. The axis starts at 0.5, not 0. Source: per-person results in the repository's results folder.") %}
+    {{ charts.person_scores("har-people", people,
+        "Macro-F1 for each of 30 held-out participants",
+        "Thirty dots, one per participant, sorted from lowest to highest macro-F1. Participant 14 is lowest at 0.65; participant 10 is next at 0.70. Five participants score 1.0. The mean is 0.926.") }}
+  {% endcall %}
+  <details>
+    <summary>All 30 values as a table</summary>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Per-person macro-F1 table">
+      <table>
+        <caption>Macro-F1 per held-out participant (mean of three seeds)</caption>
+        <thead><tr><th scope="col">Participant</th><th scope="col" class="r">Macro-F1</th><th scope="col">Participant</th><th scope="col" class="r">Macro-F1</th></tr></thead>
+        <tbody>
+        {% set ids = people.people.keys() | map("int") | sort | list %}
+        {% for i in range(15) %}
+          <tr>
+            <td>{{ ids[i] }}</td><td class="r">{{ "%.3f"|format(people.people[ids[i]|string]) }}</td>
+            <td>{{ ids[i+15] }}</td><td class="r">{{ "%.3f"|format(people.people[ids[i+15]|string]) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <p>The worst person, number 14, scores 0.65. The model's biggest mistake overall is sitting versus standing: about 15% of standing windows were labelled sitting and 14% the other way. Both are a phone held still, so the sensor has little to go on. I haven't investigated why person 14 in particular is hard, and the data can't say.</p>
+</section>
+
+<section aria-labelledby="phones">
+  <h2 id="phones">A different phone is a much harder test</h2>
+  <p>Training on one dataset and testing on the other, using the five shared activities, is far worse than anything above. Within a dataset the CNN reaches 0.89 to 0.92. Across datasets it drops to 0.12 and 0.13. Always guessing the most common class scores about 0.07 to 0.08 on the same task, so the cross-dataset models are only a little above that.</p>
+  <p>I can't say what causes the drop. The phone model, where it is carried, and which way the sensor axes point all change together between the two datasets, and my experiments don't separate them. Axes are the part I tried to do something about. If a phone sits rotated, its x, y and z readings are different even for the same movement. <strong>Rotation augmentation</strong> rotates the training windows by a random 3D angle (up to 180°) so the model can't rely on one fixed orientation.</p>
+  {% set a = phones.uci_to_motionsense %}
+  {% set b = phones.motionsense_to_uci %}
+  {% call figure("Five shared activities, 1D CNN, macro-F1 with a 95% interval from resampling the target people. Top: trained on UCI HAR, tested on MotionSense. The grey dot is the same-dataset score for the target people, for comparison. Axis starts at 0.") %}
+    {{ charts.interval_rows("har-rot-a", [
+        {"label": "Test people from the same dataset (leave one person out)", "mean": a.within_target.mean, "lo": a.within_target.lo, "hi": a.within_target.hi, "series": "c"},
+        {"label": "Other dataset, no augmentation", "mean": a.cross.mean, "lo": a.cross.lo, "hi": a.cross.hi, "series": "a"},
+        {"label": "Other dataset, rotation augmentation", "mean": a.cross_rotation.mean, "lo": a.cross_rotation.lo, "hi": a.cross_rotation.hi, "series": "b"}],
+        "Trained on UCI HAR, tested on MotionSense",
+        "Same-dataset macro-F1 is 0.889. Without augmentation the model scores 0.130 on the other dataset. With rotation augmentation it scores 0.302, which recovers 23 percent of the 0.76 drop.") }}
+  {% endcall %}
+  {% call figure("The same comparison in the other direction: trained on MotionSense, tested on UCI HAR.") %}
+    {{ charts.interval_rows("har-rot-b", [
+        {"label": "Test people from the same dataset (leave one person out)", "mean": b.within_target.mean, "lo": b.within_target.lo, "hi": b.within_target.hi, "series": "c"},
+        {"label": "Other dataset, no augmentation", "mean": b.cross.mean, "lo": b.cross.lo, "hi": b.cross.hi, "series": "a"},
+        {"label": "Other dataset, rotation augmentation", "mean": b.cross_rotation.mean, "lo": b.cross_rotation.lo, "hi": b.cross_rotation.hi, "series": "b"}],
+        "Trained on MotionSense, tested on UCI HAR",
+        "Same-dataset macro-F1 is 0.915. Without augmentation the model scores 0.121 on the other dataset. With rotation augmentation it scores 0.468, which recovers 44 percent of the 0.79 drop.") }}
+  {% endcall %}
+  <p>Rotation recovered <strong>23%</strong> of the lost performance going from UCI HAR to MotionSense and <strong>44%</strong> in the other direction. That is a share of the macro-F1 gap between the same-dataset and cross-dataset scores (0.17 of 0.76, and 0.35 of 0.79). It is not a gain in accuracy, and the models are still far from their same-dataset scores. The improvement also varies a lot from run to run: the standard deviation across three seeds is about 0.10.</p>
+  <p>One more result I didn't expect: across datasets, the CNN scored below the simpler logistic regression on 56 features (0.13 and 0.12, against 0.31 and 0.20). I left the axes between the two datasets unaligned on purpose, and I haven't investigated why the simpler model copes better.</p>
+</section>
+
+<section aria-labelledby="limits">
+  <h2 id="limits">What this does and doesn't show</h2>
+  <ul>
+    <li>Two datasets and four small models, none tuned. The numbers describe this setup, and I wouldn't expect the exact gap to carry over to other data or architectures.</li>
+    <li>I rebuilt UCI HAR's recording IDs from how its windows overlap, so the grouping of windows into recordings is inferred, not given.</li>
+    <li>The cross-dataset drop mixes phone, position and axis direction together.</li>
+    <li>This is a set of experiments I ran myself. It hasn't been reviewed or published.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="repo">
+  <h2 id="repo">In the repository</h2>
+  <p>Everything is in a few files: <code>har.py</code> (loading, windowing, the three kinds of split, features, models, rotation augmentation, metrics), <code>run_experiments.py</code>, <code>make_figures.py</code> (rebuilds every figure and table from the saved results), and one JSON file per run in <code>results/</code>. The tests check that no person appears in both training and testing, that normalisation uses only training data, that windows never cross recording boundaries, and that rotation preserves vector length. When I ran them for this page, 16 passed and 1 was skipped, because it needs the raw UCI data downloaded.</p>
+  <p class="link-row"><a href="{{ project.repo }}">Open the repository</a></p>
+</section>
+{% endblock %}

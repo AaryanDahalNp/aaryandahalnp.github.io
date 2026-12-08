@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "components/figure.html" import figure %}
+
+{% block content %}
+<div class="wrap">
+  <section class="intro" aria-labelledby="top">
+    <h1 id="top">Aaryan Dahal</h1>
+    {% for line in profile.intro %}<p class="intro__text">{{ line }}</p>{% endfor %}
+    <ul class="inline-links" aria-label="Résumé and profiles">
+      <li><a href="{{ profile.resume }}">Résumé (PDF)</a></li>
+      <li><a href="{{ profile.github }}">GitHub</a></li>
+      <li><a href="{{ profile.linkedin }}">LinkedIn</a></li>
+      <li><a href="mailto:{{ profile.email }}">Email</a></li>
+    </ul>
+  </section>
+
+  <section id="work" class="work-list" aria-labelledby="work-heading">
+    <h2 id="work-heading" class="section-title">Selected work</h2>
+
+    {# 1. Activity recognition: text beside the per-person chart #}
+    {% set p = projects[0] %}
+    <article class="work work--lead">
+      <div class="work__text">
+        <h3><a href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
+        <p class="work__meta">{{ p.dates }} · {{ p.tech }}</p>
+        <p>{{ p.problem }}</p>
+        <p>{{ p.contribution }}</p>
+        <p>{{ p.highlight }}</p>
+        <p class="work__links"><a href="/projects/{{ p.slug }}/">Read the investigation</a> <a href="{{ p.repo }}">Repository</a></p>
+      </div>
+      {% call figure("Each participant's macro-F1 when held out of training. Mean 0.926. Source: results of the repository's leave-one-subject-out runs, averaged over three seeds.") %}
+        {{ charts.person_scores("home-har", load_json("data/har_per_person.json"),
+            "Macro-F1 for each of 30 held-out participants",
+            "Thirty dots, one per participant, sorted from lowest to highest macro-F1. Most are between 0.85 and 1.0, five are at 1.0, and participant 14 is lowest at 0.65. The mean is 0.926.") }}
+      {% endcall %}
+    </article>
+
+    {# 2. Redis-lite: text beside the latency comparison #}
+    {% set p = projects[1] %}
+    <article class="work work--lead">
+      <div class="work__text">
+        <h3><a href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
+        <p class="work__meta">{{ p.dates }} · {{ p.tech }}</p>
+        <p>{{ p.problem }}</p>
+        <p>{{ p.contribution }}</p>
+        <p>{{ p.highlight }}</p>
+        <p class="work__links"><a href="/projects/{{ p.slug }}/">Read the write-up</a> <a href="{{ p.repo }}">Repository</a></p>
+      </div>
+      {% call figure("Time the server is blocked while saving one million 100-byte values, Apple M5, measured by the project's benchmark script. This is a comparison of redis-lite with itself, not with Redis.") %}
+        {{ charts.bars("home-redis", [
+              {"label": "SAVE, in the main process", "value": 286, "series": "c"},
+              {"label": "BGSAVE, forked child", "value": 6, "series": "b"}],
+            "Server stall while saving one million keys",
+            "Two bars. A synchronous SAVE blocks the server for 286 milliseconds. A background save in a forked child blocks it for 6 milliseconds.") }}
+      {% endcall %}
+    </article>
+
+    {# 3. Syllabus planner: text beside a real screenshot #}
+    {% set p = projects[2] %}
+    <article class="work">
+      <div class="work__text">
+        <h3><a href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
+        <p class="work__meta">{{ p.tech }}</p>
+        <p>{{ p.problem }}</p>
+        <p>{{ p.contribution }}</p>
+        <p>{{ p.highlight }}</p>
+        <p class="work__status">{{ p.status }}</p>
+        <p class="work__links"><a href="/projects/{{ p.slug }}/">Read the walkthrough</a> <a href="{{ p.repo }}">Repository</a></p>
+      </div>
+      <figure class="figure figure--shot">
+        <img src="/static/images/syllabus-planner-event-drafts.webp" width="1500" height="904" loading="lazy" decoding="async"
+             alt="The event review screen of Syllabus Planner showing three approved drafts from a synthetic demo course: Assignment 1 on October 23, a midterm exam on October 26, and a No class cancellation signal on November 26, each with the syllabus wording and a source excerpt.">
+        <figcaption>The review screen, running locally on synthetic demo data. Each draft shows the wording and excerpt it came from.</figcaption>
+      </figure>
+    </article>
+
+    {# 4. Agricultural credit scoring: text only #}
+    {% set p = projects[3] %}
+    <article class="work work--text">
+      <div class="work__text">
+        <h3><a href="/projects/{{ p.slug }}/">{{ p.title }}</a></h3>
+        <p class="work__meta">{{ p.dates }} · {{ p.tech }}</p>
+        <p>{{ p.problem }}</p>
+        <p>{{ p.contribution }}</p>
+        <p>{{ p.highlight }}</p>
+        <p class="work__links"><a href="/projects/{{ p.slug }}/">Read about the prototype and its limits</a></p>
+      </div>
+    </article>
+
+    <p class="aside">Also: a <a href="{{ profile.kaggle.url }}">Kaggle Notebook Bronze Medal</a> (2025) {{ profile.kaggle.text }}</p>
+  </section>
+
+  <section id="writing" class="writing" aria-labelledby="writing-heading">
+    <h2 id="writing-heading" class="section-title">Writing</h2>
+    {% set w = writing[0] %}
+    <article class="essay-entry">
+      <h3><a href="/writing/{{ w.slug }}/">{{ w.title }}</a></h3>
+      <p class="work__meta">{{ w.category }} · {{ w.course }} · <time datetime="{{ w.date_iso }}">{{ w.date }}</time></p>
+      <p>{{ w.preview }}</p>
+      <p class="work__links">
+        <a href="/writing/{{ w.slug }}/">Read essay</a>
+        <a href="{{ w.presentation }}">Interactive presentation</a>
+        <a href="{{ w.pdf }}">Download PDF</a>
+      </p>
+    </article>
+  </section>
+
+  <section id="about" class="about" aria-labelledby="about-heading">
+    <h2 id="about-heading" class="section-title">About</h2>
+    <div class="about__grid">
+      <div class="about__text">
+        {% for line in profile.about %}<p>{{ line }}</p>{% endfor %}
+      </div>
+      <div class="contact" id="contact">
+        <h3>Contact</h3>
+        <ul>
+          <li><a href="mailto:{{ profile.email }}">{{ profile.email }}</a></li>
+          <li><a href="{{ profile.github }}">GitHub</a></li>
+          <li><a href="{{ profile.linkedin }}">LinkedIn</a></li>
+          <li><a href="{{ profile.resume }}">Résumé (PDF)</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

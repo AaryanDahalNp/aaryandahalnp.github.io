@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{# The essay text comes from content/writing/why_not_talk_tomorrow.json, produced from the submitted .docx
+   by scripts/convert_essay.py. The wording is exactly as submitted. #}
+{% block content %}
+<article class="article" lang="en">
+  <p class="crumb"><a href="/#writing">&larr; Writing</a></p>
+  <header>
+    <h1>{{ article.title }}</h1>
+    <p class="byline">By Aaryan Dahal · {{ article.category }} for {{ article.course }} · <time datetime="{{ article.date_iso }}">{{ article.date }}</time></p>
+    <p class="byline-links">
+      <a href="{{ article.pdf }}">Download PDF</a>
+      <a href="{{ article.presentation }}">Interactive presentation</a>
+      <a href="{{ article.presentation_repo }}">Presentation source</a>
+    </p>
+    <p class="as-submitted">A first-year composition essay, shown here as I submitted it. It reviews published studies; it is not original research and has not been peer reviewed.</p>
+  </header>
+
+  <div class="article__body">
+    {% for paragraph in essay.body %}<p>{{ paragraph | raw }}</p>
+    {% endfor %}
+  </div>
+
+  <section aria-labelledby="works-cited">
+    <h2 id="works-cited">Works Cited</h2>
+    <ul class="works-cited">
+      {% for entry in essay.works_cited %}<li>{{ entry | raw }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+</article>
+{% endblock %}

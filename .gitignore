@@ -1,0 +1,22 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Build output that is rebuilt by CI or locally
+dist/
+release/
+
+# Local testing artifacts (screenshots and reports are kept outside the repository)
+screenshots/
+lighthouse/
+
+# Private source documents and secrets must never be committed
+*.docx
+*.env
+.env*
+*.sqlite3
+.DS_Store
+Thumbs.db
+private/

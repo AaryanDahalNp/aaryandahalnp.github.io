@@ -1,0 +1,13 @@
+<header class="site-header">
+  <div class="wrap site-header__inner">
+    <a class="wordmark" href="/"{% if current == 'home' %} aria-current="page"{% endif %}>Aaryan Dahal</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/#work"{% if current == 'work' %} aria-current="page"{% endif %}>Work</a></li>
+        <li><a href="/#writing"{% if current == 'writing' %} aria-current="page"{% endif %}>Writing</a></li>
+        <li><a href="/#about">About</a></li>
+        <li><a href="{{ profile.resume }}">Résumé</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
